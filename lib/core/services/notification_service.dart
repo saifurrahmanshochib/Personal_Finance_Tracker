@@ -11,7 +11,20 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  bool _isInitialized = false;
+
   Future<void> init() async {
+    // Skip initialization on web - notifications not supported
+    if (kIsWeb) {
+      if (kDebugMode) {
+        print('NotificationService: Skipping init on web platform');
+      }
+      _isInitialized = true;
+      return;
+    }
+    
+    if (_isInitialized) return;
+    
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -38,12 +51,57 @@ class NotificationService {
         }
       },
     );
+
+    // Request notification permission for Android 13+
+    // Use defaultTargetPlatform which is web-safe
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final AndroidFlutterLocalNotificationsPlugin? androidPlugin =
+          flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (androidPlugin != null) {
+        await androidPlugin.requestNotificationsPermission();
+      }
+    }
+    
+    _isInitialized = true;
+    if (kDebugMode) {
+      print('NotificationService initialized successfully');
+    }
+  }
+
+  /// Shows an instant test notification to verify the system works
+  Future<void> showTestNotification() async {
+    if (kIsWeb) return; // Not supported on web
+    
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+          'test_channel',
+          'Test Notifications',
+          channelDescription: 'For testing notification functionality',
+          importance: Importance.max,
+          priority: Priority.high,
+          showWhen: true,
+        );
+
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: DarwinNotificationDetails(),
+    );
+
+    await flutterLocalNotificationsPlugin.show(
+      99,
+      'Test Notification',
+      'Notifications are working correctly!',
+      platformChannelSpecifics,
+    );
   }
 
   Future<void> showBudgetAlert({
     required String title,
     required String body,
   }) async {
+    if (kIsWeb) return; // Not supported on web
+    
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
           'budget_alerts_channel',
@@ -70,6 +128,8 @@ class NotificationService {
     required int hour,
     required int minute,
   }) async {
+    if (kIsWeb) return; // Not supported on web
+    
     await flutterLocalNotificationsPlugin.zonedSchedule(
       1,
       'Daily Reminder',
@@ -98,6 +158,8 @@ class NotificationService {
     required int hour,
     required int minute,
   }) async {
+    if (kIsWeb) return; // Not supported on web
+    
     await flutterLocalNotificationsPlugin.zonedSchedule(
       2,
       tipTitle,
@@ -120,14 +182,17 @@ class NotificationService {
   }
 
   Future<void> cancelDailyReminder() async {
+    if (kIsWeb) return;
     await flutterLocalNotificationsPlugin.cancel(1);
   }
 
   Future<void> cancelWeeklyTip() async {
+    if (kIsWeb) return;
     await flutterLocalNotificationsPlugin.cancel(2);
   }
 
   Future<void> cancelAll() async {
+    if (kIsWeb) return;
     await flutterLocalNotificationsPlugin.cancelAll();
   }
 

@@ -51,14 +51,14 @@ class DeveloperInfoPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Version 1.0.0',
+                'Version 2.0.0',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.textTheme.bodySmall?.color,
                 ),
               ),
               const SizedBox(height: 32),
               Text(
-                'Developed by Classico Digital Inc.',
+                'Developed by Saifur Rahman Shochib',
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 8),

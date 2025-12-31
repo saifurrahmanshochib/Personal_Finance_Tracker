@@ -83,8 +83,9 @@ class TermsOfServicePage extends StatelessWidget {
               context,
               title: '8. Contact',
               content:
-                  'If you have any questions about these Terms of Service, please contact us through the app\'s support section.',
+                  'If you have any questions about these Terms of Service, please contact us:',
             ),
+            _buildContactCard(context),
 
             const SizedBox(height: 40),
           ],
@@ -115,6 +116,43 @@ class TermsOfServicePage extends StatelessWidget {
           Text(
             content,
             style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContactCard(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.person_outline, size: 20),
+              const SizedBox(width: 12),
+              Text(
+                'Saifur Rahman Shochib',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.chat_bubble_outline, size: 20),
+              const SizedBox(width: 12),
+              Text(
+                '+880 1521 244240 (WhatsApp only)',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ],
       ),

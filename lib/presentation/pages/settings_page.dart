@@ -227,6 +227,21 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(left: 16, bottom: 8),
+                child: _buildSettingsTile(
+                  context,
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Test Notification',
+                  subtitle: 'Send a test notification now',
+                  onTap: () async {
+                    await NotificationService().showTestNotification();
+                    if (context.mounted) {
+                      _showSnackBar(context, 'Test notification sent!');
+                    }
+                  },
+                ),
+              ),
             ],
             _buildSettingsTile(
               context,
@@ -261,6 +276,9 @@ class SettingsPage extends StatelessWidget {
               onTap: () async {
                 try {
                   await getIt<DataManagementService>().exportTransactions();
+                  if (context.mounted) {
+                    _showSnackBar(context, 'Export ready! Choose where to save.');
+                  }
                 } catch (e) {
                   if (context.mounted) {
                     _showSnackBar(context, 'Export failed: $e', isError: true);

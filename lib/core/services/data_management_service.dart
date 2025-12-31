@@ -1,10 +1,13 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
+
+// Conditional imports for platform-specific code
+import 'data_management_stub.dart'
+    if (dart.library.html) 'data_management_web.dart'
+    if (dart.library.io) 'data_management_mobile.dart' as platform;
 
 import '../../domain/entities/transaction_entity.dart';
 import '../../domain/repositories/transaction_repository.dart';
@@ -19,8 +22,10 @@ class DataManagementService {
     required this.localDataSource,
   });
 
-  /// Exports all transactions to a CSV file and shares it.
-  Future<void> exportTransactions() async {
+  /// Exports all transactions to a CSV file.
+  /// On web: triggers a browser download
+  /// On mobile: opens share sheet
+  Future<String> exportTransactions() async {
     try {
       final transactions = await transactionRepository.getAllTransactions();
       if (transactions.isEmpty) {
@@ -56,17 +61,14 @@ class DataManagementService {
 
       // Generate CSV String
       String csvData = const ListToCsvConverter().convert(rows);
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final fileName = 'transactions_$timestamp.csv';
 
-      // Save to temp file
-      final directory = await getTemporaryDirectory();
-      final path = '${directory.path}/transactions_export.csv';
-      final file = File(path);
-      await file.writeAsString(csvData);
+      // Use platform-specific export
+      await platform.exportFile(csvData, fileName);
 
-      // Share file
-      await Share.shareXFiles([
-        XFile(path, mimeType: 'text/csv'),
-      ], text: 'My Finance Transactions');
+      debugPrint('Export: File exported as $fileName');
+      return fileName;
     } catch (e) {
       debugPrint('Export Error: $e');
       rethrow;
@@ -76,18 +78,29 @@ class DataManagementService {
   /// Imports transactions from a CSV file selected by the user.
   Future<int> importTransactions() async {
     try {
-      // Pick file
+      // Pick file - use withData for web support
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv'],
+        withData: true, // Important for web - gets file bytes
       );
 
-      if (result == null || result.files.single.path == null) {
+      if (result == null || result.files.isEmpty) {
         return 0; // Canceled
       }
 
-      File file = File(result.files.single.path!);
-      final input = await file.readAsString();
+      final file = result.files.single;
+      String input;
+      
+      // On web, path is null but bytes are available
+      if (file.bytes != null) {
+        input = utf8.decode(file.bytes!);
+      } else if (file.path != null) {
+        // On mobile/desktop, use the file path
+        input = await platform.readFileContent(file.path!);
+      } else {
+        throw Exception('Could not read file');
+      }
 
       // Parse CSV
       List<List<dynamic>> rows = const CsvToListConverter().convert(input);

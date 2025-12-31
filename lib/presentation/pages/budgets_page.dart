@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/app_settings.dart';
+import '../../core/utils/toast_utils.dart';
 
 import '../../domain/entities/budget_entity.dart';
 import '../../domain/entities/category_entity.dart';
@@ -43,10 +44,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
       body: BlocConsumer<BudgetBloc, BudgetState>(
         listener: (context, state) {
           if (state.status == BudgetStatus.failure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage ?? 'An error occurred'),
-              ),
+            ToastUtils.show(
+              context,
+              state.errorMessage ?? 'An error occurred',
+              isError: true,
             );
           }
         },
@@ -497,13 +498,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
                 }
 
                 Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isEditing ? 'Budget updated' : 'Budget created',
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                ToastUtils.show(
+                  context,
+                  isEditing ? 'Budget updated' : 'Budget created',
                 );
               },
               child: Text(isEditing ? 'Save' : 'Create'),
